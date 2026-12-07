@@ -1,0 +1,31 @@
+# Optional: baut die APK bei einem Tag v* und hängt sie an das GitHub-Release.
+# Benötigt Repo-Secrets KEYSTORE_B64 (base64 der release.jks) und KEYSTORE_PASSWORD.
+# Ohne diese Secrets einfach lokal bauen: android/build.sh <version> <code>
+name: Android APK
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Android SDK
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" "platforms;android-34" >/dev/null
+      - name: Keystore
+        env: { KS: '${{ secrets.KEYSTORE_B64 }}', PW: '${{ secrets.KEYSTORE_PASSWORD }}' }
+        run: |
+          mkdir -p $RUNNER_TEMP/ks && echo "$KS" | base64 -d > $RUNNER_TEMP/ks/release.jks && printf '%s' "$PW" > $RUNNER_TEMP/ks/keystore-password.txt
+      - name: Build
+        run: |
+          python3 build.py
+          V=${GITHUB_REF_NAME#v}; KEYSTORE_DIR=$RUNNER_TEMP/ks JAVA_HOME=$JAVA_HOME ANDROID_HOME=$ANDROID_HOME android/build.sh "${V:-1.0.0}" "${{ github.run_number }}"
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with: { files: android/out/Trading-Journal.apk }

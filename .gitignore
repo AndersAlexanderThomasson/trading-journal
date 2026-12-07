@@ -1,0 +1,13 @@
+# Niemals Trade-Daten, Tokens oder Schlüssel committen
+android/out/
+*.apk
+*.jks
+*.keystore
+keystore*/
+*.csv
+*.xml.bak
+raw/
+private/
+trading-journal-private/
+node_modules/
+*.idsig
